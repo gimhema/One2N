@@ -1,10 +1,11 @@
 use crate::llm_interface::{GenerationParams, LlmError, LlmInterface, LlmResult};
+use crate::prompt::PromptDocs;
 use crate::setting::Language;
 
 /// LLM 백엔드를 감싸고 번역 프롬프트를 구성해 추론을 수행한다.
 pub struct Model
 {
-    system_prompt : String,
+    prompt_docs : PromptDocs,
     params : GenerationParams,
     backend : Option<Box<dyn LlmInterface>>
 }
@@ -14,7 +15,7 @@ impl Model
     pub fn new() -> Self
     {
         return Self {
-            system_prompt : "".to_string(),
+            prompt_docs : PromptDocs::new(),
             params : GenerationParams::default(),
             backend : None
         }
@@ -26,11 +27,11 @@ impl Model
         self.backend = Some(backend);
     }
 
-    /// 기본 번역 지시문 대신 사용할 시스템 프롬프트 (빈 문자열이면 기본값 사용)
+    /// 프롬프트 관리 객체 (템플릿/추가 지시문 수정용)
     #[allow(dead_code)]
-    pub fn set_system_prompt(&mut self, prompt : impl Into<String>)
+    pub fn prompt_docs_mut(&mut self) -> &mut PromptDocs
     {
-        self.system_prompt = prompt.into();
+        &mut self.prompt_docs
     }
 
     #[allow(dead_code)]
@@ -59,29 +60,9 @@ impl Model
             return Ok(String::new());
         }
 
-        let system = self.build_system_prompt(source, target);
+        let system = self.prompt_docs.translation_system(source, target);
         let backend = self.backend.as_mut().ok_or(LlmError::NotLoaded)?;
         let output = backend.generate(Some(&system), text, &self.params)?;
         Ok(output.trim().to_string())
-    }
-
-    fn build_system_prompt(&self, source : Language, target : Language) -> String
-    {
-        let src = if source == Language::Default { "the source language".to_string() } else { source.name().to_string() };
-        let tgt = target.name();
-
-        let mut prompt = format!(
-            "You are a professional translator. Translate the user's text from {src} into {tgt}.\n\
-             Rules:\n\
-             - Output only the translated text, with no explanations, notes, or quotes.\n\
-             - Preserve the original meaning, tone, line breaks, and formatting.\n\
-             - Keep placeholders, variables, tags, and code (e.g. {{0}}, %s, <b>, \\n) unchanged.\n\
-             - Do not translate proper nouns that are normally left as-is."
-        );
-        if !self.system_prompt.trim().is_empty() {
-            prompt.push_str("\n\n");
-            prompt.push_str(self.system_prompt.trim());
-        }
-        prompt
     }
 }
