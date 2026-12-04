@@ -1,5 +1,5 @@
 use crate::tsv_parser::*;
-
+use std::path::PathBuf;
 
 pub struct TargetText
 {
@@ -14,15 +14,21 @@ impl TargetText {
         }
     }
 
-    pub fn get_text(&self) -> String {
-        return self.text.clone()
+    pub fn from(_text : String) -> Self {
+        return Self {
+            text : _text
+        }
+    }
+
+    pub fn get_text(&self) -> &str {
+        return &self.text
     }
 
 }
 
 pub struct OneInput
 {
-    input_path : String,
+    input_path : PathBuf,
     text_container : Vec<TargetText>
 }
 
@@ -31,7 +37,7 @@ impl OneInput {
     pub fn new() -> Self {
 
         return Self{
-            input_path : "".to_string(),
+            input_path : PathBuf::new(),
             text_container : Vec::new()
         }
 
@@ -45,9 +51,9 @@ impl OneInput {
             // 파일 io
 
             // 여기에 행 바이 행으로 읽어들인 텍스트들을
-            // let new_text = "".to_string();
+            let read_text = "".to_string();
 
-            // self.add_new_text(new_text);
+            self.add_new_text(TargetText::from(read_text));
 
             
         }
