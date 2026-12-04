@@ -1,6 +1,18 @@
 use crate::tsv_parser::*;
 
 
+pub struct TargetText
+{
+    text : String
+}
+
+impl TargetText {
+    
+    pub fn get_text(&self) -> String {
+        return self.text.clone()
+    }
+
+}
 
 pub struct OneInput
 {
