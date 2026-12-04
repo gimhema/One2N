@@ -1,5 +1,5 @@
 use crate::setting::*;
-use std::path::PathBuf;
+use std::{collections::HashMap, path::PathBuf};
 
 pub struct OutputText
 {
@@ -47,14 +47,18 @@ impl OutputTextBundle
 
 pub struct NOutput
 {
-    generate_path : PathBuf
+    generate_path : PathBuf,
+    n_out_text_bundles : HashMap<Language, OutputTextBundle>
 }
 
 impl NOutput {
 
     pub fn new() -> Self {
 
-        return Self{generate_path : PathBuf::new()}
+        return Self{
+            generate_path : PathBuf::new(),
+            n_out_text_bundles : HashMap::new()
+        }
 
     }
 
