@@ -1,17 +1,16 @@
 use crate::setting::*;
+use std::path::PathBuf;
 
 pub struct OutputText
 {
-    lang : Language,
     id : i64,
     text : String
 }
 
 impl OutputText
 {
-    pub fn new(_lang : Language, _id : i64, _text : String) -> OutputText {
+    pub fn new(_id : i64, _text : String) -> OutputText {
         return Self {
-            lang : _lang,
             id : _id,
             text : _text
         }
@@ -22,16 +21,40 @@ impl OutputText
     }
 }
 
+pub struct OutputTextBundle
+{
+    lang : Language,
+    text_contaier : Vec<OutputText>
+}
+
+impl OutputTextBundle
+{
+    pub fn new() -> Self {
+        return Self {
+            lang : Language::Default,
+            text_contaier : Vec::new()
+        }
+    }
+
+    pub fn set_lang(&mut self, _lang : Language) {
+        self.lang = _lang
+    }
+
+    pub fn add_new_out_text(&mut self, _text : OutputText) {
+        self.text_contaier.push(_text);
+    }
+}
+
 pub struct NOutput
 {
-    generate_path : String
+    generate_path : PathBuf
 }
 
 impl NOutput {
 
     pub fn new() -> Self {
 
-        return Self{generate_path : "".to_string()}
+        return Self{generate_path : PathBuf::new()}
 
     }
 
