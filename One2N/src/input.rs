@@ -5,28 +5,35 @@ use crate::tsv_parser::*;
 /// 번역 대상 문장 리스트 기본 경로
 pub const DEFAULT_INPUT_PATH: &str = "data/input/target_text.tsv";
 
-/// 입력 TSV에서 원문이 들어있는 컬럼 이름
+/// 입력 TSV의 컬럼 이름 (id: 정수 식별자, source: 원문)
 ///
-/// 입력 파일 포맷 (헤더 필수, 그 외 컬럼은 무시)
+/// 입력 파일 포맷 (헤더와 id/source 컬럼 필수, 그 외 컬럼은 무시)
 /// ```text
 /// id	source
 /// 1	안녕하세요
 /// 2	반갑습니다
 /// ```
+pub const ID_COLUMN : &str = "id";
 pub const SOURCE_COLUMN: &str = "source";
 
 
 pub struct TargetText
 {
+    id : i64,
     text : String
 }
 
 impl TargetText {
 
-    pub fn new(text : impl Into<String>) -> Self {
+    pub fn new(_id : i64, text : impl Into<String>) -> Self {
         return Self {
+            id : _id,
             text : text.into()
         }
+    }
+
+    pub fn get_id(&self) -> i64 {
+        return self.id
     }
 
     pub fn get_text(&self) -> &str {
@@ -73,18 +80,28 @@ impl OneInput {
             return Ok(0);
         }
 
+        let id_idx = table
+            .column_index(ID_COLUMN)
+            .ok_or_else(|| TsvError::MissingColumn(ID_COLUMN.to_string()))?;
         let source_idx = table
             .column_index(SOURCE_COLUMN)
             .ok_or_else(|| TsvError::MissingColumn(SOURCE_COLUMN.to_string()))?;
 
         let before = self.text_container.len();
 
-        for row in table.into_rows() {
-            let text = row.into_iter().nth(source_idx).unwrap_or_default();
+        for mut row in table.into_rows() {
+            // row를 소비하지 않고 원문 칸만 꺼내옴
+            let text = std::mem::take(&mut row[source_idx]);
             if text.trim().is_empty() {
                 continue;
             }
-            self.add_new_text(TargetText::new(text));
+
+            let id: i64 = row[id_idx].trim().parse().map_err(|_| TsvError::InvalidValue {
+                column: ID_COLUMN.to_string(),
+                value: row[id_idx].clone(),
+            })?;
+
+            self.add_new_text(TargetText::new(id, text));
         }
 
         return Ok(self.text_container.len() - before)
@@ -119,8 +136,22 @@ mod tests {
     fn reads_source_column() {
         let (input, r) = read_from("ok.tsv", "id\tsource\n1\t안녕하세요\n2\t\n3\t반갑습니다\\n또 만나요\n");
         assert_eq!(r.unwrap(), 2);
-        let texts: Vec<&str> = input.texts().iter().map(|t| t.get_text()).collect();
-        assert_eq!(texts, ["안녕하세요", "반갑습니다\n또 만나요"]);
+        let texts: Vec<(i64, &str)> =
+            input.texts().iter().map(|t| (t.get_id(), t.get_text())).collect();
+        assert_eq!(texts, [(1, "안녕하세요"), (3, "반갑습니다\n또 만나요")]);
+    }
+
+    #[test]
+    fn missing_id_column_is_error() {
+        let (_, r) = read_from("no_id.tsv", "source\nhello\n");
+        assert!(matches!(r, Err(TsvError::MissingColumn(c)) if c == ID_COLUMN));
+    }
+
+    #[test]
+    fn non_numeric_id_is_error() {
+        let (_, r) = read_from("bad_id.tsv", "id\tsource\nabc\thello\n");
+        assert!(matches!(r, Err(TsvError::InvalidValue { column, value })
+            if column == ID_COLUMN && value == "abc"));
     }
 
     #[test]

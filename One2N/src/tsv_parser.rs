@@ -32,6 +32,8 @@ pub enum TsvError {
     DuplicateHeader(String),
     /// 필요한 컬럼이 헤더에 없음
     MissingColumn(String),
+    /// 컬럼 값을 원하는 타입으로 변환할 수 없음
+    InvalidValue { column: String, value: String },
 }
 
 impl fmt::Display for TsvError {
@@ -44,6 +46,9 @@ impl fmt::Display for TsvError {
             ),
             TsvError::DuplicateHeader(name) => write!(f, "TSV duplicate header: {name}"),
             TsvError::MissingColumn(name) => write!(f, "TSV missing column: {name}"),
+            TsvError::InvalidValue { column, value } => {
+                write!(f, "TSV invalid value in column {column}: {value:?}")
+            }
         }
     }
 }
