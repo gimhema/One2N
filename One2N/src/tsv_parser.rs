@@ -30,6 +30,8 @@ pub enum TsvError {
     ColumnMismatch { line: usize, expected: usize, found: usize },
     /// 헤더에 같은 이름의 컬럼이 중복됨
     DuplicateHeader(String),
+    /// 필요한 컬럼이 헤더에 없음
+    MissingColumn(String),
 }
 
 impl fmt::Display for TsvError {
@@ -41,6 +43,7 @@ impl fmt::Display for TsvError {
                 "TSV column mismatch at line {line}: expected {expected}, found {found}"
             ),
             TsvError::DuplicateHeader(name) => write!(f, "TSV duplicate header: {name}"),
+            TsvError::MissingColumn(name) => write!(f, "TSV missing column: {name}"),
         }
     }
 }
