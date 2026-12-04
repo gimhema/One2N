@@ -20,6 +20,9 @@ fn main() {
         std::process::exit(1);
     }
 
-    one_to_n_pipiline.go();
+    if let Err(e) = one_to_n_pipiline.go() {
+        eprintln!("Translation failed: {e}");
+        std::process::exit(1);
+    }
 
 }

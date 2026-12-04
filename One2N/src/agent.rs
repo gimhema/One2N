@@ -58,7 +58,6 @@ impl ModelAgent
     }
 
     /// 입력 텍스트를 source 언어에서 target 언어로 번역한 결과를 반환한다.
-    #[allow(dead_code)]
     pub fn generate(&mut self, text : &str, source : Language, target : Language) -> LlmResult<String>
     {
         self.model.inference(text, source, target)

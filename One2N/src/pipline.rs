@@ -52,15 +52,52 @@ impl TransPipline
         Ok(())
     }
 
-    pub fn go(&mut self) {
+    pub fn go(&mut self) -> Result<(), Box<dyn std::error::Error>> {
 
         // 등록된 입력 리스트 입력 모듈로 전달
-        println!("Input Setp . . . .");
+        println!("Input Step . . . .");
+        let count = self.input_module.read_input()?;
+        println!("  {count} text(s) from {DEFAULT_INPUT_PATH}");
+        if count == 0 {
+            println!("Nothing to translate.");
+            return Ok(());
+        }
 
-        // 입력모듈이 모델 에이전트에게 추론 및 생성 지시
+        // 입력모듈의 문장들을 모델 에이전트에게 언어별로 추론 및 생성 지시
         println!("Translate Step . . . .");
+        let source = self.setting_manager.input_lang();
+        let targets = self.setting_manager.output_lang_sorted();
+        let mut failed = 0usize;
 
-        // 에이전트가 입력데이터에 대한 출력값을 생성
-        println!("Generate Completed.");
-    }   
+        for target in targets {
+            for (i, text) in self.input_module.texts().iter().enumerate() {
+                print!("  [{}] {}/{} (id={}) ", target.code(), i + 1, count, text.get_id());
+
+                match self.model_agent.generate(text.get_text(), source, target) {
+                    Ok(translated) => {
+                        println!("ok");
+                        self.output_module.add_out_text(target, OutputText::new(text.get_id(), translated));
+                    }
+                    // 한 문장이 실패해도 나머지 번역은 계속 진행 (실패한 id는 출력 파일에서 빠짐)
+                    Err(e) => {
+                        println!("failed: {e}");
+                        failed += 1;
+                    }
+                }
+            }
+        }
+
+        // 에이전트가 생성한 출력값을 언어별 파일로 저장
+        println!("Output Step . . . .");
+        for path in self.output_module.write_text()? {
+            println!("  {}", path.display());
+        }
+
+        if failed > 0 {
+            println!("Generate Completed with {failed} failure(s).");
+        } else {
+            println!("Generate Completed.");
+        }
+        Ok(())
+    }
 }
